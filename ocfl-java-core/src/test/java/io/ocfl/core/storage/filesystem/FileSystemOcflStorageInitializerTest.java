@@ -14,7 +14,9 @@ import io.ocfl.api.model.ObjectVersionId;
 import io.ocfl.api.model.OcflVersion;
 import io.ocfl.core.OcflRepositoryBuilder;
 import io.ocfl.core.extension.ExtensionSupportEvaluator;
+import io.ocfl.core.extension.storage.layout.FlatOmitPrefixLayoutExtension;
 import io.ocfl.core.extension.storage.layout.HashedNTupleLayoutExtension;
+import io.ocfl.core.extension.storage.layout.config.FlatOmitPrefixLayoutConfig;
 import io.ocfl.core.extension.storage.layout.config.HashedNTupleLayoutConfig;
 import io.ocfl.core.storage.DefaultOcflStorageInitializer;
 import io.ocfl.core.test.ITestHelper;
@@ -53,6 +55,28 @@ public class FileSystemOcflStorageInitializerTest {
 
         assertRootHasFiles(tempRoot);
         assertThat(mapper, instanceOf(HashedNTupleLayoutExtension.class));
+    }
+
+    @Test
+    public void shouldWriteExtensionNameToFlatOmitPrefixConfig() throws IOException {
+        var config = new FlatOmitPrefixLayoutConfig().setDelimiter(":");
+        initializer.initializeStorage(OcflVersion.OCFL_1_0, config, new ExtensionSupportEvaluator());
+
+        var configFile = tempRoot.resolve(OcflConstants.EXTENSIONS_DIR)
+                .resolve(FlatOmitPrefixLayoutExtension.EXTENSION_NAME)
+                .resolve(OcflConstants.EXT_CONFIG_JSON);
+        var json = ITestHelper.prettyPrintMapper().readTree(Files.readAllBytes(configFile));
+        assertEquals(
+                "0006-flat-omit-prefix-storage-layout",
+                json.get("extensionName").asText());
+        assertEquals(":", json.get("delimiter").asText());
+
+        // Reloading the repository reads the generated config.json back into FlatOmitPrefixLayoutConfig
+        var reloaded = initializer
+                .initializeStorage(OcflVersion.OCFL_1_0, null, new ExtensionSupportEvaluator())
+                .getStorageLayoutExtension();
+        assertThat(reloaded, instanceOf(FlatOmitPrefixLayoutExtension.class));
+        assertEquals("1234", reloaded.mapObjectId("urn:test:1234"));
     }
 
     @Test

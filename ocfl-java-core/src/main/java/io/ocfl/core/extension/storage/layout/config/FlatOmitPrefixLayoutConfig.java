@@ -25,6 +25,7 @@
 package io.ocfl.core.extension.storage.layout.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.ocfl.api.exception.OcflExtensionException;
 import io.ocfl.api.util.Enforce;
 import io.ocfl.core.extension.OcflExtensionConfig;
 import io.ocfl.core.extension.storage.layout.FlatOmitPrefixLayoutExtension;
@@ -41,10 +42,17 @@ public class FlatOmitPrefixLayoutConfig implements OcflExtensionConfig {
 
     private String delimiter;
 
-    @JsonIgnore
     @Override
     public String getExtensionName() {
         return FlatOmitPrefixLayoutExtension.EXTENSION_NAME;
+    }
+
+    public void setExtensionName(String extensionName) {
+        if (!Objects.equals(getExtensionName(), extensionName)) {
+            throw new OcflExtensionException(String.format(
+                    "The extension name for %s must be %s; found %s.",
+                    getClass().getSimpleName(), getExtensionName(), extensionName));
+        }
     }
 
     @JsonIgnore
